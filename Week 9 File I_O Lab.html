@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 9 File I/O Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, hands-on lab manual for HNDIT Year 1 students.
+   IDEA: the page behaves like the Week9 Windows Form itself - a working form and real-feeling dialogs.
+   PICTURE: the simulated Week9 window with Browse/Save, live C# code lighting up as it runs.
+   COLOUR and TYPE: white ground, Windows blue #0067c0, chrome grey #f3f3f3, bug red #c42b1c; IBM Plex Sans + JetBrains Mono.
+   LAYOUT: title band, tab row, then each tool full width; simulator = window left, settings + code right, stacks under 900px. */
+:root{color-scheme:light;--bg:#fff;--ink:#1b1f24;--mut:#5b6470;--line:#e1e4e8;--chrome:#f3f3f3;--blue:#0067c0;--blue2:#e8f1fb;--red:#c42b1c;--red2:#fdecea;--green:#0f7b0f;--green2:#e7f5e7;--amber:#9d5d00;--amber2:#fff4ce}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+code,pre,.mono{font-family:"JetBrains Mono",Consolas,monospace}
+code{overflow-wrap:anywhere;font-size:.9em;background:var(--chrome);padding:1px 5px;border-radius:4px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px}
+.lead{color:var(--mut);max-width:68ch;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:36px 0 18px;border-bottom:1px solid var(--line)}
+.kick{color:var(--blue);font-weight:600;margin-bottom:6px}
+nav{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 0}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:10px 14px;border-radius:8px;font-weight:500;min-height:44px;display:flex;align-items:center}
+.tabs a:hover{background:var(--chrome)}
+.tabs a[aria-current=page]{background:var(--blue);color:#fff}
+section{display:none;padding:28px 0 56px}
+section.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff}
+.card+.card{margin-top:16px}
+button,.btn{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid #c8ccd1;background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:var(--chrome)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button.pri:hover{background:#005a9e}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8ec2f2;outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;border:1px solid #c8ccd1;border-radius:6px;padding:8px 10px;background:#fff;color:var(--ink);min-height:40px;width:100%}
+textarea{font-family:"JetBrains Mono",monospace;font-size:14px;resize:vertical}
+label{font-size:14px;color:var(--mut);font-weight:500;display:block;margin-bottom:4px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.field{margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:6px 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:600}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:36px;cursor:pointer;font-weight:400;margin:0}
+.chk input{width:20px;height:20px;min-height:0}
+.note{font-size:14px;color:var(--mut)}.hint{margin:0 0 8px 28px;font-size:13px}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;font-weight:600}
+.ok{background:var(--green2);color:var(--green)}.bad{background:var(--red2);color:var(--red)}.warn{background:var(--amber2);color:var(--amber)}
+
+/* the Week9 window */
+.win{border:1px solid #9fb6cc;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -18px rgba(0,60,120,.35),0 2px 6px rgba(0,0,0,.06);background:#f0f0f0}
+.tbar{background:#0078d4;color:#fff;display:flex;align-items:center;gap:10px;padding:0 0 0 12px;height:36px;font-size:14px}
+.tbar .ico{width:16px;height:16px;border-radius:3px;background:linear-gradient(135deg,#ffb900 0 50%,#f25022 50%)}
+.tbar .ctl{margin-left:auto;display:flex}.tbar .ctl span{width:44px;text-align:center;opacity:.9}
+.wbody{padding:20px;display:grid;gap:14px}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.wrow input{min-height:32px;padding:4px 8px;font-size:14px;background:#fff;border-radius:3px}
+.wbtn{min-height:34px;padding:4px 18px;border-radius:4px;font-size:14px;background:#fdfdfd;border:1px solid #adadad}
+.wbtn:hover{background:#e5f1fb;border-color:#0078d4}
+.rtb{background:#fff;border:1px solid #7a7a7a;min-height:220px;max-height:300px;overflow:auto;padding:8px;font:14px/1.5 "JetBrains Mono",Consolas,monospace;white-space:pre-wrap;word-break:break-all;width:100%;resize:vertical;border-radius:0}
+.stage{position:relative}
+.cons{margin-top:14px;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.6 "JetBrains Mono",monospace;max-height:170px;overflow:auto}
+.cons div{white-space:pre-wrap}
+.cons .e{color:var(--red)}.cons .g{color:var(--green)}.cons .b{color:var(--blue)}
+
+/* code */
+pre.code{margin:0;background:#fbfcfd;border:1px solid var(--line);border-radius:10px;padding:12px 0;font-size:13px;line-height:1.65;overflow-x:auto}
+pre.code .ln{display:block;padding:0 14px;border-left:3px solid transparent;white-space:pre}
+pre.code .ln.hl{background:#fff5c2;border-left-color:#e3a400}
+pre.code .ln.err{background:var(--red2);border-left-color:var(--red)}
+.k{color:#0000ff}.t{color:#267f99}.s{color:#a31515}.c{color:#008000}.n{color:#098658}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;gap:8px}
+
+/* dialogs */
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.28);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+.modal.on{display:flex}
+.dlg{background:#fff;border:1px solid #8aa;border-radius:10px;width:min(720px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.45);overflow:hidden;font-size:14px}
+.dlg .tbar{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.dlg .addr{display:flex;gap:8px;padding:10px 12px;background:var(--chrome);border-bottom:1px solid var(--line);align-items:center}
+.dlg .addr .mono{background:#fff;border:1px solid #ccc;border-radius:4px;padding:5px 10px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dmain{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:220px}
+@media(max-width:560px){.dmain{grid-template-columns:minmax(0,1fr)}.dside{display:flex;overflow-x:auto;border-right:0!important;border-bottom:1px solid var(--line)}}
+.dside{border-right:1px solid var(--line);padding:6px;background:#fafafa}
+.dside button,.flist button{display:flex;width:100%;text-align:left;border:0;background:none;min-height:36px;padding:6px 10px;border-radius:5px;gap:8px;align-items:center;font-size:14px;flex:none}
+.dside button[aria-pressed=true],.flist button[aria-pressed=true]{background:#cce4f7}
+.flist{padding:6px;max-height:240px;overflow:auto}
+.flist .sz{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap}
+.fi{width:14px;height:17px;border:1.5px solid #6b7785;border-radius:2px 6px 2px 2px;flex:none;background:#fff}
+.fd{width:18px;height:14px;background:#ffc83d;border-radius:2px;flex:none}
+.dfoot{border-top:1px solid var(--line);padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,190px);gap:8px 10px;align-items:center;background:var(--chrome)}
+.dfoot input,.dfoot select{min-height:34px;padding:4px 8px;font-size:14px}
+.dfoot .btns{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:560px){.dfoot{grid-template-columns:minmax(0,1fr)}}
+.empty{color:var(--mut);padding:18px;text-align:center}
+.mbox{width:min(420px,100%)}
+.mbox .mb{padding:18px;display:flex;gap:14px}
+.mbox .mi{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700}
+.mbox .mf{padding:10px 12px;display:flex;justify-content:flex-end;gap:8px;background:var(--chrome);border-top:1px solid var(--line)}
+
+/* filter lab */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.pipes{font:15px/2 "JetBrains Mono",monospace;word-break:break-all;background:#fbfcfd;border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.pipes .lb{background:var(--blue2);color:var(--blue);border-radius:4px;padding:2px 3px}
+.pipes .pt{background:var(--green2);color:var(--green);border-radius:4px;padding:2px 3px}
+.pipes .pp{color:var(--red);font-weight:700;padding:0 2px}
+
+/* methods */
+.tri .card{margin:0}.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:900px){.tri{grid-template-columns:minmax(0,1fr)}}
+.bytes{display:flex;flex-wrap:wrap;gap:4px;max-height:300px;overflow:auto}
+.by{border:1px solid var(--line);border-radius:6px;text-align:center;padding:3px 0;width:46px;font:12px/1.3 "JetBrains Mono",monospace}
+.by b{display:block;font-size:14px;color:var(--ink)}
+.by i{font-style:normal;color:var(--mut)}
+.by.ctl{background:var(--amber2)}.by.hi{background:var(--red2)}
+.arr div{font:13px/1.8 "JetBrains Mono",monospace;border-bottom:1px dashed var(--line);white-space:pre-wrap;word-break:break-all}
+.arr span{color:var(--mut)}
+.lit{font:13px/1.7 "JetBrains Mono",monospace;word-break:break-all;white-space:pre-wrap}
+.lit .esc{background:var(--amber2);color:var(--amber);border-radius:3px}
+
+/* bugs */
+.bug pre.code .ln{cursor:pointer}
+.bug pre.code .ln:hover{background:#f1f6fc}
+.fb{margin-top:12px;border-radius:8px;padding:12px 14px;display:none}
+.fb.on{display:block}
+
+/* quiz */
+.opts{display:grid;gap:8px;margin:14px 0}
+.opts button{text-align:left;justify-content:flex-start;display:flex;gap:10px;align-items:center;width:100%}
+.opts button.right{background:var(--green2);border-color:var(--green)}
+.opts button.wrong{background:var(--red2);border-color:var(--red)}
+.bar{height:8px;background:var(--chrome);border-radius:9px;overflow:hidden;margin:10px 0 16px}
+.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.score{font-size:52px;font-weight:700;color:var(--blue);line-height:1}
+
+/* flashcards */
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:6px}
+.fc{flex:0 0 100%;scroll-snap-align:center;perspective:1200px;min-height:280px}
+.fc .in{position:relative;width:100%;height:280px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.fc.flip .in{transform:rotateY(180deg)}
+.fc .face{position:absolute;inset:0;backface-visibility:hidden;border:1px solid var(--line);border-radius:14px;padding:28px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:#fff}
+.fc .back{transform:rotateY(180deg);background:var(--blue2);border-color:#b7d4f0}
+.fc .q{font-size:22px;font-weight:600;line-height:1.3}
+.fc .a{font-size:17px}
+@media (prefers-reduced-motion:reduce){.fc .in,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="kick">HNDIT1012 Visual Application Programming · Week 9</div>
+  <h1>File dialogs and File I/O in C#, hands on</h1>
+  <p class="lead">Run the Week9 form below, change the dialog's properties, and watch the matching C# light up line by line. Then practise filters, compare the three read methods, hunt bugs, and test yourself.</p>
+ </div>
+</header>
+<nav><div class="wrap"><div class="tabs" id="tabs">
+ <a href="#simulator">Form simulator</a>
+ <a href="#filters">Filter lab</a>
+ <a href="#methods">Read methods</a>
+ <a href="#bugs">Bug hunt</a>
+ <a href="#quiz">Quiz</a>
+ <a href="#cards">Flashcards</a>
+</div></div></nav>
+
+<main class="wrap">
+
+<section id="simulator">
+ <div class="grid">
+  <div class="stage">
+   <div class="win" aria-label="Simulated Week9 Windows Form">
+    <div class="tbar"><span class="ico"></span>Week9<span class="ctl"><span>–</span><span>☐</span><span>✕</span></span></div>
+    <div class="wbody">
+     <div class="wrow"><span>File</span><input id="txtFile" readonly aria-label="txtFile"><button class="wbtn" id="btnBrows">Brows</button></div>
+     <textarea class="rtb" id="rtb" aria-label="richTextBox1" spellcheck="false"></textarea>
+     <div><button class="wbtn" id="btnSave">Save</button></div>
+    </div>
+   </div>
+   <div class="cons" id="cons" aria-live="polite"><div class="b">// Output window. Click Brows to start.</div></div>
+   <p class="note" style="margin-top:8px">The files live in a pretend disk inside this page (C:\asp c#, E:\asp c#, C:\Users\garig). Files you save appear there too.</p>
+  </div>
+  <div>
+   <div class="card">
+    <h3>Dialog and method settings</h3>
+    <div class="field"><label for="sFilter">Filter</label><input id="sFilter" class="mono" spellcheck="false"></div>
+    <div class="row field">
+     <div style="flex:1 1 120px"><label for="sIdx">FilterIndex</label><input id="sIdx" type="number" min="0" max="9"></div>
+     <div style="flex:2 1 180px"><label for="sDir">InitialDirectory</label><select id="sDir"></select></div>
+    </div>
+    <div class="field"><label>Read method in btnBrows_Click</label>
+     <div class="seg" id="sMethod">
+      <button data-v="text">ReadAllText</button><button data-v="lines">ReadAllLines</button><button data-v="bytes">ReadAllBytes</button>
+     </div></div>
+    <div class="field">
+     <label class="chk"><input type="checkbox" id="sClear"> Call <code>richTextBox1.Clear()</code> before loading</label>
+     <p class="note hint">Matters for ReadAllLines / ReadAllBytes: off = a second load adds to the old text.</p>
+     <label class="chk"><input type="checkbox" id="sCfe"> <code>CheckFileExists = true</code></label>
+     <p class="note hint">Test it: type a missing name such as <code>abc.txt</code> in the Open dialog.</p>
+     <label class="chk"><input type="checkbox" id="sAdd"> Save: <code>AddExtension = true</code>, <code>DefaultExt = ".txt"</code></label>
+     <p class="note hint">Test it: save as <code>mynotes</code> with no extension.</p>
+    </div>
+    <button id="reset">Reset to default settings</button>
+   </div>
+   <div class="card">
+    <div class="codehead"><h3 style="margin:0">Code that runs</h3><span class="note">Highlighted = executing now</span></div>
+    <pre class="code" id="code"></pre>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="filters">
+ <h2>Filter lab</h2>
+ <p class="lead">A filter is label/pattern pairs joined by <code>|</code>. Type one and see how the dialog reads it. Labels are shown in blue, patterns in green, separators in red.</p>
+ <div class="grid" style="margin-top:18px">
+  <div class="card">
+   <div class="field"><label for="fl">Filter string</label><textarea id="fl" rows="2" spellcheck="false"></textarea></div>
+   <div class="row field" id="presets"></div>
+   <div class="pipes" id="flView"></div>
+   <p style="margin-top:12px" id="flStat"></p>
+   <table id="flTab"></table>
+  </div>
+  <div>
+   <div class="card">
+    <h3>What the dialog shows</h3>
+    <label for="flPrev">Files of type (FilterIndex picks the starting row, from 1)</label>
+    <select id="flPrev"></select>
+    <div class="field" style="margin-top:14px"><label for="flTest">Test a file name against the selected type</label><input id="flTest" value="notes.txt"></div>
+    <p id="flMatch"></p>
+   </div>
+   <div class="card">
+    <h3>Rules</h3>
+    <p>Pairs mean the number of <code>|</code> is always odd: 1, 3, 5. Several extensions in one choice are joined with <code>;</code>, as in <code>*.jpg;*.png</code>. The label is only text; the pattern does the filtering.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="methods">
+ <h2>One file, three ways to read it</h2>
+ <p class="lead">Edit the file below. Each column shows exactly what the matching <code>System.IO.File</code> method hands back to your code.</p>
+ <div class="card" style="margin-top:18px">
+  <div class="row" style="align-items:flex-end">
+   <div style="flex:1 1 320px"><label for="mIn">pets.txt</label><textarea id="mIn" rows="4" spellcheck="false"></textarea></div>
+   <div><label>Line endings on disk</label><div class="seg" id="mEol"><button data-v="crlf">CRLF (Windows)</button><button data-v="lf">LF</button></div></div>
+  </div>
+ </div>
+ <div class="tri">
+  <div class="card"><h3>ReadAllText → <code>string</code></h3><p class="note" id="mTn"></p><div class="lit" id="mT"></div></div>
+  <div class="card"><h3>ReadAllLines → <code>string[]</code></h3><p class="note" id="mLn"></p><div class="arr" id="mL"></div></div>
+  <div class="card"><h3>ReadAllBytes → <code>byte[]</code></h3><p class="note" id="mBn"></p><div class="bytes" id="mB"></div></div>
+ </div>
+ <p class="note" style="margin-top:12px">In the byte column, yellow cells are control bytes (13 = CR, 10 = LF) and red cells are bytes above 127, which belong to multi-byte UTF-8 characters such as Tamil letters. <code>(char)b</code> turns those into garbage.</p>
+</section>
+
+<section id="bugs">
+ <h2>Bug hunt</h2>
+ <p class="lead">Each snippet has one faulty line. Click the line you think is wrong.</p>
+ <div id="bugList" style="margin-top:18px"></div>
+</section>
+
+<section id="quiz">
+ <div style="max-width:760px">
+  <h2>Quiz</h2>
+  <p class="lead">16 questions on Week 9. Pick an answer to see why it is right or wrong.</p>
+  <div class="bar"><i id="qBar"></i></div>
+  <div class="card" id="qBox"></div>
+ </div>
+</section>
+
+<section id="cards">
+ <h2>Flashcards</h2>
+ <p class="lead">Tap a card to flip it. Swipe or use the arrows to move.</p>
+ <div class="row" style="margin:16px 0"><button id="fcPrev">Previous</button><button id="fcNext" class="pri">Next</button><span class="note" id="fcPos"></span></div>
+ <div class="deck" id="deck"></div>
+</section>
+</main>
+
+<div class="modal" id="fdModal" role="dialog" aria-modal="true" aria-labelledby="fdTitle">
+ <div class="dlg">
+  <div class="tbar"><span id="fdTitle">Open</span><span class="ctl"><span>✕</span></span></div>
+  <div class="addr"><span class="note">Look in</span><span class="mono" id="fdAddr"></span></div>
+  <div class="dmain"><div class="dside" id="fdSide"></div><div class="flist" id="fdList"></div></div>
+  <div class="dfoot">
+   <span>File name:</span><input id="fdName" autocomplete="off"><select id="fdType" aria-label="Files of type"></select>
+   <div class="btns"><button class="pri" id="fdOk">Open</button><button id="fdCancel">Cancel</button></div>
+  </div>
+ </div>
+</div>
+<div class="modal" id="mbModal" role="alertdialog" aria-modal="true">
+ <div class="dlg mbox">
+  <div class="tbar" id="mbTitle">Week9</div>
+  <div class="mb"><div class="mi" id="mbIcon">!</div><div id="mbText"></div></div>
+  <div class="mf" id="mbBtns"></div>
+ </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder();
+
+/* ---------- virtual disk ---------- */
+const crlf=s=>s.replace(/\r?\n/g,'\r\n');
+const disk={};
+const put=(dir,name,data)=>{disk[(dir+'\\'+name).toLowerCase()]={dir,name,bytes:typeof data==='string'?enc.encode(crlf(data)):data}};
+const DIRS=['C:\\asp c#','E:\\asp c#','C:\\Users\\garig'];
+put(DIRS[0],'notes.txt','Week 9 notes\nOpenFileDialog lets the user pick a file.\nSaveFileDialog lets the user choose where to save.\nSystem.IO.File reads and writes it.');
+put(DIRS[0],'pets.txt','cat\ndog');
+put(DIRS[0],'students.txt','Ahamed, 72\nFathima, 85\nKavin, 64\nNimali, 91\nRizwan, 58');
+put(DIRS[0],'Form1.cs','private void btnBrows_Click(object sender, EventArgs e)\n{\n    // your code here\n}');
+put(DIRS[0],'logo.png',new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,16,0,0,0,16,8,6,0,0,0,31,243,255,97]));
+put(DIRS[1],'greeting.txt','வணக்கம்\nHello\nආයුබෝවන්');
+put(DIRS[1],'shopping.txt','rice\ndhal\ncoconut\nsugar');
+put(DIRS[1],'readme.md','# Week 9 lab\nBuild the form, then try each read method.');
+put(DIRS[2],'draft.txt','This file was saved earlier.');
+
+/* ---------- filter parsing ---------- */
+function parseFilter(f){
+ if(f==='')return{ok:true,pairs:[],pipes:0};
+ const parts=f.split('|');const pipes=parts.length-1;
+ if(parts.length%2!==0)return{ok:false,pipes,parts,why:'Filter has '+pipes+' "|" characters. Pairs need an odd number, so one label or pattern is missing.'};
+ const pairs=[];for(let i=0;i<parts.length;i+=2)pairs.push({label:parts[i],pat:parts[i+1]});
+ if(pairs.some(p=>p.pat.trim()===''))return{ok:false,pipes,parts,why:'A pattern is empty. Every label needs a pattern after it.'};
+ return{ok:true,pairs,pipes,parts};
+}
+const globRx=p=>new RegExp('^'+p.trim().replace(/[.+^${}()[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+const matches=(name,pat)=>pat.split(';').filter(Boolean).some(p=>p.trim()==='*.*'?true:globRx(p).test(name));
+const idxOf=(fi,n)=>(fi>=1&&fi<=n)?fi-1:0;
+
+/* ---------- state ---------- */
+const DEF={filter:'txt files (*.txt)|*.txt|All files (*.*)|*.*',fi:0,dir:DIRS[0],method:'text',clear:true,cfe:true,add:true};
+let S={...DEF};
+try{const m=localStorage.getItem('w9tab');if(m&&!location.hash)location.hash=m}catch(e){}
+
+/* ---------- console ---------- */
+function log(msg,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;$('#cons').appendChild(d);$('#cons').scrollTop=1e6}
+
+/* ---------- code panel ---------- */
+const KW=/\b(private|void|object|new|string|byte|int|if|for|foreach|in|true|false|using)\b/;
+function hlc(src){
+ const rx=/(\/\/.*$)|(@"[^"]*"|"(?:[^"\\]|\\.)*")|\b(private|void|object|new|string|byte|int|if|for|foreach|in|true|false)\b|\b(OpenFileDialog|SaveFileDialog|DialogResult|EventArgs|System\.IO\.File)\b|\b(\d+)\b/g;
+ let out='',last=0,m;
+ while((m=rx.exec(src))){out+=esc(src.slice(last,m.index));const cls=m[1]?'c':m[2]?'s':m[3]?'k':m[4]?'t':'n';out+='<span class="'+cls+'">'+esc(m[0])+'</span>';last=rx.lastIndex}
+ return out+esc(src.slice(last));
+}
+function codeLines(){
+ const q=s=>'@"'+s+'"';const L=[];const a=(id,t)=>L.push({id,t});
+ a('h1','private void btnBrows_Click(object sender, EventArgs e)');a('','{');
+ a('new','    OpenFileDialog fileDialog = new OpenFileDialog();');
+ a('flt','    fileDialog.Filter = "'+S.filter.replace(/"/g,'\\"')+'";');
+ a('fi','    fileDialog.FilterIndex = '+S.fi+';');
+ a('dir','    fileDialog.InitialDirectory = '+q(S.dir)+';');
+ a('cfe','    fileDialog.CheckFileExists = '+(S.cfe?'true':'false')+';');
+ a('show','    if (fileDialog.ShowDialog() == DialogResult.OK)');a('','    {');
+ a('path','        txtFile.Text = fileDialog.FileName;');
+ if(S.clear)a('clr','        richTextBox1.Clear();');
+ if(S.method==='text'){a('rd','        string readBuffer = System.IO.File.ReadAllText(fileDialog.FileName);');a('out','        richTextBox1.Text = readBuffer;')}
+ if(S.method==='lines'){a('rd','        string[] readBuffer = System.IO.File.ReadAllLines(fileDialog.FileName);');a('loop','        for (int i = 0; i < readBuffer.Length; i++)');a('out','            richTextBox1.Text += readBuffer[i] + "\\n";')}
+ if(S.method==='bytes'){a('rd','        byte[] readBuffer = System.IO.File.ReadAllBytes(fileDialog.FileName);');a('loop','        foreach (byte b in readBuffer)');a('out','            richTextBox1.Text += (char)b;')}
+ a('','    }');a('','}');a('','');
+ a('s1','private void btnSave_Click(object sender, EventArgs e)');a('','{');
+ a('snew','    SaveFileDialog fileDialog = new SaveFileDialog();');
+ a('sdir','    fileDialog.InitialDirectory = '+q(S.dir)+';');
+ a('sflt','    fileDialog.Filter = "'+S.filter.replace(/"/g,'\\"')+'";');
+ if(S.add){a('sadd','    fileDialog.AddExtension = true;');a('sext','    fileDialog.DefaultExt = ".txt";')}
+ a('sshow','    if (fileDialog.ShowDialog() == DialogResult.OK)');a('','    {');
+ a('swr','        System.IO.File.WriteAllText(fileDialog.FileName, richTextBox1.Text);');
+ a('','    }');a('','}');
+ return L;
+}
+let HL=[],ERR=[];
+function drawCode(){$('#code').innerHTML=codeLines().map(l=>'<span class="ln'+(HL.includes(l.id)?' hl':'')+(ERR.includes(l.id)?' err':'')+'">'+(hlc(l.t)||' ')+'</span>').join('')}
+function mark(h,e){HL=h||[];ERR=e||[];drawCode()}
+
+/* ---------- settings UI ---------- */
+$('#sDir').innerHTML=DIRS.map(d=>'<option>'+esc(d)+'</option>').join('');
+function syncUI(){
+ $('#sFilter').value=S.filter;$('#sIdx').value=S.fi;$('#sDir').value=S.dir;
+ $$('#sMethod button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.method));
+ $('#sClear').checked=S.clear;$('#sCfe').checked=S.cfe;$('#sAdd').checked=S.add;
+ const pf=parseFilter(S.filter);$('#sFilter').style.borderColor=pf.ok?'':'var(--red)';
+ mark([],[]);
+}
+$('#sFilter').oninput=e=>{S.filter=e.target.value;syncUI()};
+$('#sIdx').oninput=e=>{S.fi=parseInt(e.target.value)||0;drawCode()};
+$('#sMethod').onclick=e=>{const b=e.target.closest('button');if(b){S.method=b.dataset.v;syncUI()}};
+let flashT;
+function flash(ids,text){mark(ids);log(text,'b');clearTimeout(flashT);flashT=setTimeout(()=>mark([]),1800)}
+$('#sClear').onchange=e=>{S.clear=e.target.checked;flash(['clr','path'],S.clear?'// Clear() added: each load starts with an empty box.':'// Clear() removed: with ReadAllLines or ReadAllBytes (+=), loading again ADDS to the old text. Try loading two files.')};
+$('#sCfe').onchange=e=>{S.cfe=e.target.checked;flash(['cfe'],S.cfe?'// CheckFileExists = true: type a missing name (e.g. abc.txt) in the Open dialog and it warns you.':'// CheckFileExists = false: a missing name is accepted, then ReadAll... throws FileNotFoundException. Try abc.txt.')};
+$('#sAdd').onchange=e=>{S.add=e.target.checked;flash(['sadd','sext','snew'],S.add?'// AddExtension on: Save "mynotes" and it becomes mynotes.txt.':'// AddExtension off: Save "mynotes" and the file has no extension, so the "txt files" filter hides it in Open.')};
+$('#sIdx').onchange=()=>flash(['fi'],'// FilterIndex = '+S.fi+': the Open dialog starts on filter '+(idxOf(S.fi,parseFilter(S.filter).pairs.length||1)+1)+'.');
+$('#sDir').onchange=e=>{S.dir=e.target.value;flash(['dir','sdir'],'// Both dialogs now open in '+S.dir+'.')};
+$('#reset').onclick=()=>{S={...DEF};syncUI();log('// Settings reset.','b')};
+
+/* ---------- message box ---------- */
+function msg(text,kind,buttons){
+ return new Promise(res=>{
+  const ic=$('#mbIcon');ic.textContent=kind==='err'?'✕':kind==='q'?'?':'i';ic.style.background=kind==='err'?'var(--red)':'var(--blue)';
+  $('#mbText').textContent=text;
+  $('#mbBtns').innerHTML=(buttons||['OK']).map((b,i)=>'<button class="'+(i===0?'pri':'')+'" data-i="'+i+'">'+esc(b)+'</button>').join('');
+  $('#mbModal').classList.add('on');$('#mbBtns button').focus();
+  $('#mbBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#mbModal').classList.remove('on');res(+b.dataset.i)};
+ });
+}
+
+/* ---------- file dialog ---------- */
+let FD=null,lastSaved='';
+const sizeOf=n=>n<1024?n+' bytes':(n/1024).toFixed(1)+' KB';
+function fdRender(){
+ $('#fdAddr').textContent=FD.dir;
+ $('#fdSide').innerHTML=DIRS.map(d=>'<button data-d="'+esc(d)+'" aria-pressed="'+(d===FD.dir)+'"><span class="fd"></span>'+esc(d)+'</button>').join('');
+ const pat=FD.pairs.length?FD.pairs[FD.type].pat:'*.*';
+ const files=Object.values(disk).filter(f=>f.dir===FD.dir&&matches(f.name,pat)).sort((a,b)=>a.name.localeCompare(b.name));
+ $('#fdList').innerHTML=files.length?files.map(f=>'<button data-n="'+esc(f.name)+'" aria-pressed="'+(f.name===$('#fdName').value)+'"><span class="fi"></span>'+esc(f.name)+'<span class="sz">'+sizeOf(f.bytes.length)+'</span></button>').join(''):'<div class="empty">No items match your search.<br><span class="note">The current filter pattern hides the other files.</span></div>';
+}
+function showDialog(kind){
+ return new Promise(res=>{
+  const pf=parseFilter(S.filter);
+  FD={kind,dir:DIRS.includes(S.dir)?S.dir:DIRS[0],pairs:pf.pairs,res};
+  FD.type=idxOf(S.fi,pf.pairs.length);
+  $('#fdTitle').textContent=kind==='open'?'Open':'Save As';$('#fdOk').textContent=kind==='open'?'Open':'Save';
+  $('#fdType').innerHTML=pf.pairs.length?pf.pairs.map((p,i)=>'<option value="'+i+'">'+esc(p.label)+'</option>').join(''):'<option>All files</option>';
+  $('#fdType').value=FD.type;$('#fdName').value=(kind==='open'&&lastSaved&&lastSaved.slice(0,lastSaved.lastIndexOf('\\'))===FD.dir)?lastSaved.slice(lastSaved.lastIndexOf('\\')+1):'';
+  fdRender();$('#fdModal').classList.add('on');$('#fdName').focus();
+ });
+}
+function fdClose(r,name){$('#fdModal').classList.remove('on');const f=FD;FD=null;f.res({result:r,name})}
+$('#fdSide').onclick=e=>{const b=e.target.closest('button');if(b){FD.dir=b.dataset.d;fdRender()}};
+$('#fdList').onclick=e=>{const b=e.target.closest('button');if(b){$('#fdName').value=b.dataset.n;$$('#fdList button').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+$('#fdList').ondblclick=e=>{const b=e.target.closest('button');if(b){$('#fdName').value=b.dataset.n;$('#fdOk').click()}};
+$('#fdType').onchange=e=>{FD.type=+e.target.value;fdRender()};
+$('#fdCancel').onclick=()=>fdClose('Cancel');
+$('#fdName').onkeydown=e=>{if(e.key==='Enter')$('#fdOk').click()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FD&&!$('#mbModal').classList.contains('on'))fdClose('Cancel')});
+$('#fdOk').onclick=async()=>{
+ let n=$('#fdName').value.trim();if(!n)return;
+ let full=/^[a-z]:\\/i.test(n)?n:FD.dir+'\\'+n;
+ if(FD.kind==='open'){
+  if(S.cfe&&!disk[full.toLowerCase()]){await msg(n+'\nFile not found.\nCheck the file name and try again.','err');return}
+  fdClose('OK',full);
+ }else{
+  if(S.add&&!/\.[^\\.]+$/.test(n)){full+='.txt';log('// AddExtension: "'+n+'" became "'+n+'.txt"','b')}
+  if(disk[full.toLowerCase()]){const r=await msg(full.split('\\').pop()+' already exists.\nDo you want to replace it?','q',['Yes','No']);if(r!==0)return}
+  fdClose('OK',full);
+ }
+};
+
+/* ---------- Browse ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('#btnBrows').onclick=async()=>{
+ log('> btnBrows_Click','b');mark(['new','flt','fi','dir','cfe']);
+ const pf=parseFilter(S.filter);
+ if(!pf.ok){mark([],['flt']);log('System.ArgumentException: Filter string you provided is not valid. '+pf.why,'e');await msg('Unhandled exception: ArgumentException\n\nFilter string you provided is not valid. The filter string must contain a description of the filter, followed by the vertical bar (|) and the filter pattern.','err');return}
+ if(S.fi<1||S.fi>pf.pairs.length)log('// FilterIndex '+S.fi+' is outside 1..'+pf.pairs.length+', so the first filter is selected.','b');
+ await wait(250);mark(['show']);
+ const r=await showDialog('open');
+ log('ShowDialog() returned DialogResult.'+r.result,r.result==='OK'?'g':'');
+ if(r.result!=='OK'){mark([]);log('// Cancelled: the if block is skipped, nothing happens.');return}
+ mark(['path']);$('#txtFile').value=r.name;await wait(250);
+ const f=disk[r.name.toLowerCase()];
+ if(S.clear)$('#rtb').value='';
+ mark(['rd']);
+ if(!f){mark([],['rd']);log('System.IO.FileNotFoundException: Could not find file \''+r.name+'\'.','e');await msg('Unhandled exception: FileNotFoundException\n\nCould not find file \''+r.name+'\'.\n\nTurn CheckFileExists on, or wrap the read in try/catch.','err');return}
+ await wait(200);
+ const txt=new TextDecoder().decode(f.bytes).replace(/\r\n/g,'\n');
+ if(S.method==='text'){$('#rtb').value=txt;log('ReadAllText returned a string of '+txt.replace(/\n/g,'\r\n').length+' characters.','g')}
+ else if(S.method==='lines'){
+  const arr=txt.split('\n');log('ReadAllLines returned string['+arr.length+'].','g');mark(['loop','out']);
+  for(let i=0;i<arr.length;i++){$('#rtb').value+=arr[i]+'\n';await wait(Math.max(40,300/arr.length))}
+ }else{
+  log('ReadAllBytes returned byte['+f.bytes.length+'].','g');mark(['loop','out']);
+  let s='';for(const b of f.bytes){s+=(b<32&&b!==10&&b!==13&&b!==9)?'·':String.fromCharCode(b)}
+  $('#rtb').value+=s.replace(/\r\n/g,'\n');
+  if([...f.bytes].some(b=>b>127))log('// Bytes above 127 found. (char)b turns multi-byte characters into garbage; use Encoding.UTF8.GetString().','e');
+ }
+ await wait(300);mark([]);
+};
+
+/* ---------- Save ---------- */
+$('#btnSave').onclick=async()=>{
+ log('> btnSave_Click','b');mark(['snew','sdir','sflt','sadd','sext']);
+ const pf=parseFilter(S.filter);
+ if(!pf.ok){mark([],['sflt']);log('System.ArgumentException: Filter string you provided is not valid.','e');await msg('Unhandled exception: ArgumentException\n\nFilter string you provided is not valid.','err');return}
+ await wait(250);mark(['sshow']);
+ const r=await showDialog('save');
+ log('ShowDialog() returned DialogResult.'+r.result,r.result==='OK'?'g':'');
+ if(r.result!=='OK'){mark([]);return}
+ mark(['swr']);await wait(250);
+ const existed=!!disk[r.name.toLowerCase()];
+ const i=r.name.lastIndexOf('\\');put(r.name.slice(0,i),r.name.slice(i+1),$('#rtb').value);
+ log('WriteAllText '+(existed?'overwrote':'created')+' '+r.name+' ('+disk[r.name.toLowerCase()].bytes.length+' bytes).','g');
+ lastSaved=r.name;$('#txtFile').value=r.name;
+ const fn=r.name.slice(i+1),pp=parseFilter(S.filter).pairs,first=pp.length?pp[idxOf(S.fi,pp.length)].pat:'*.*';
+ if(!matches(fn,first))log('// Note: "'+fn+'" does not match the first filter ('+first+'), so Open will hide it. Pick "All files" in Files of type to see it.','e');
+ if(r.name.slice(0,i)!==S.dir)log('// Saved outside InitialDirectory. In Open, click '+r.name.slice(0,i)+' on the left to find it.','b');
+ await wait(300);mark([]);
+};
+
+/* ---------- filter lab ---------- */
+const PRE=[['Slides','txt files (*.txt)|*.txt|All files (*.*)|*.*'],['Images','Images (*.jpg;*.png)|*.jpg;*.png|Bitmaps (*.bmp)|*.bmp'],['C# + text','C# files (*.cs)|*.cs|Text files (*.txt)|*.txt|All files (*.*)|*.*'],['Broken','Text files|*.txt|All files'],['Trailing |','Text files (*.txt)|*.txt|']];
+$('#presets').innerHTML=PRE.map((p,i)=>'<button data-i="'+i+'">'+esc(p[0])+'</button>').join('');
+$('#presets').onclick=e=>{const b=e.target.closest('button');if(b){$('#fl').value=PRE[b.dataset.i][1];fl()}};
+function fl(){
+ const f=$('#fl').value,pf=parseFilter(f);
+ $('#flView').innerHTML=f===''?'<span class="note">(empty filter: all files shown)</span>':f.split('|').map((p,i)=>'<span class="'+(i%2?'pt':'lb')+'">'+(esc(p)||'&nbsp;')+'</span>').join('<span class="pp">|</span>');
+ $('#flStat').innerHTML=pf.ok?'<span class="pill ok">Valid</span> '+pf.pipes+' pipes, '+pf.pairs.length+' file type'+(pf.pairs.length===1?'':'s'):'<span class="pill bad">ArgumentException</span> '+esc(pf.why);
+ $('#flTab').innerHTML=pf.ok&&pf.pairs.length?'<tr><th>FilterIndex</th><th>Label (shown)</th><th>Pattern(s) used</th></tr>'+pf.pairs.map((p,i)=>'<tr><td class="mono">'+(i+1)+'</td><td>'+esc(p.label)+'</td><td class="mono">'+p.pat.split(';').map(esc).join('<br>')+'</td></tr>').join(''):'';
+ $('#flPrev').innerHTML=pf.ok&&pf.pairs.length?pf.pairs.map((p,i)=>'<option value="'+i+'">'+(i+1)+'. '+esc(p.label)+'</option>').join(''):'<option>'+(pf.ok?'All files':'Dialog cannot open')+'</option>';
+ flTest();
+}
+function flTest(){
+ const pf=parseFilter($('#fl').value),n=$('#flTest').value.trim();
+ if(!pf.ok){$('#flMatch').innerHTML='<span class="pill bad">Dialog throws before it opens</span>';return}
+ if(!pf.pairs.length||!n){$('#flMatch').textContent='';return}
+ const p=pf.pairs[+$('#flPrev').value||0];const m=matches(n,p.pat);
+ $('#flMatch').innerHTML=(m?'<span class="pill ok">Shown</span> ':'<span class="pill bad">Hidden</span> ')+'<code>'+esc(n)+'</code> '+(m?'matches ':'does not match ')+'<code>'+esc(p.pat)+'</code>';
+}
+$('#fl').oninput=fl;$('#flPrev').onchange=flTest;$('#flTest').oninput=flTest;
+$('#fl').value=PRE[0][1];fl();
+
+/* ---------- methods ---------- */
+let EOL='crlf';
+function meth(){
+ let raw=$('#mIn').value.replace(/\r\n/g,'\n');if(EOL==='crlf')raw=raw.replace(/\n/g,'\r\n');
+ const lit=raw.replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+ $('#mT').innerHTML='"'+esc(lit).replace(/\r/g,'<span class="esc">\\r</span>').replace(/\n/g,'<span class="esc">\\n</span>').replace(/\t/g,'<span class="esc">\\t</span>')+'"';
+ $('#mTn').textContent='Length = '+raw.length+' characters, line breaks included.';
+ const lines=raw===''?[]:raw.split(/\r?\n/);
+ $('#mLn').textContent='Length = '+lines.length+'. Line breaks are removed.';
+ $('#mL').innerHTML=lines.map((l,i)=>'<div><span>['+i+']</span> "'+esc(l)+'"</div>').join('')||'<div class="note">empty array</div>';
+ const b=enc.encode(raw);
+ $('#mBn').textContent='Length = '+b.length+' bytes (UTF-8).';
+ $('#mB').innerHTML=[...b].slice(0,400).map(x=>'<div class="by'+(x<32?' ctl':x>127?' hi':'')+'"><b>'+(x===13?'CR':x===10?'LF':x===9?'TAB':x<32?'·':esc(String.fromCharCode(x)))+'</b>'+x+'<br><i>'+x.toString(16).toUpperCase().padStart(2,'0')+'</i></div>').join('');
+ $$('#mEol button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===EOL));
+}
+$('#mIn').value='cat\ndog';$('#mIn').oninput=meth;
+$('#mEol').onclick=e=>{const b=e.target.closest('button');if(b){EOL=b.dataset.v;meth()}};
+meth();
+
+/* ---------- bug hunt ---------- */
+const BUGS=[
+ {t:'Only the last line shows up',c:['string[] lines = File.ReadAllLines(path);','for (int i = 0; i < lines.Length; i++)','    richTextBox1.Text = lines[i] + "\\n";'],b:2,x:'"=" replaces the whole text on every pass, so only the last line survives.',f:'richTextBox1.Text += lines[i] + "\\n";'},
+ {t:'The dialog crashes as it opens',c:['OpenFileDialog dlg = new OpenFileDialog();','dlg.Filter = "Text files|*.txt|All files";','dlg.FilterIndex = 1;'],b:1,x:'"All files" has no pattern after it, so the pipes do not form complete pairs and the dialog throws ArgumentException.',f:'dlg.Filter = "Text files|*.txt|All files|*.*";'},
+ {t:'The dialog opens in the wrong folder',c:['OpenFileDialog dlg = new OpenFileDialog();','dlg.InitialDirectory = "D:\\new files";','dlg.ShowDialog();'],b:1,x:'Without @, "\\n" is read as a newline escape, so the path becomes "D:" + newline + "ew files".',f:'dlg.InitialDirectory = @"D:\\new files";'},
+ {t:'Clicking Cancel crashes the app',c:['OpenFileDialog dlg = new OpenFileDialog();','dlg.ShowDialog();','richTextBox1.Text = File.ReadAllText(dlg.FileName);'],b:1,x:'The result of ShowDialog() is ignored. After Cancel, FileName is empty and ReadAllText throws.',f:'if (dlg.ShowDialog() == DialogResult.OK) { ... }'},
+ {t:'It will not compile',c:['FileDialog dlg = new FileDialog();','dlg.Filter = "txt files (*.txt)|*.txt";','dlg.ShowDialog();'],b:0,x:'FileDialog is abstract: you cannot create it with new. Use OpenFileDialog or SaveFileDialog.',f:'OpenFileDialog dlg = new OpenFileDialog();'},
+ {t:'Copied from the slide and it will not compile',c:['OpenFileDialog fileDialog = new OpenFileDialog();','fileDialog.InitialDirectory = @\u201cC:\\asp c#";','fileDialog.FilterIndex = 1;'],b:1,x:'The opening quote is a curly \u201c pasted from PowerPoint. C# only accepts the straight quote ".',f:'fileDialog.InitialDirectory = @"C:\\asp c#";'},
+ {t:'The first filter is not selected',c:['dlg.Filter = "Images|*.png|Text|*.txt";','dlg.FilterIndex = 2;   // want Images first','dlg.ShowDialog();'],b:1,x:'FilterIndex is 1-based. 2 selects the second pair, Text. Images is 1.',f:'dlg.FilterIndex = 1;'},
+ {t:'Saving wipes the old notes',c:['// add today\'s entry to the diary','string entry = txtEntry.Text + "\\r\\n";','File.WriteAllText(@"C:\\diary.txt", entry);'],b:2,x:'WriteAllText overwrites the file. To add to the end, use AppendAllText.',f:'File.AppendAllText(@"C:\\diary.txt", entry);'}
+];
+$('#bugList').innerHTML=BUGS.map((g,i)=>'<div class="card bug" data-i="'+i+'"><h3>'+(i+1)+'. '+esc(g.t)+'</h3><pre class="code">'+g.c.map((l,j)=>'<span class="ln" data-j="'+j+'" role="button" tabindex="0">'+hlc(l)+'</span>').join('')+'</pre><div class="fb"></div></div>').join('');
+function pickBug(ln){
+ const card=ln.closest('.bug'),g=BUGS[card.dataset.i],j=+ln.dataset.j,fb=card.querySelector('.fb');
+ card.querySelectorAll('.ln').forEach(x=>x.classList.remove('hl','err'));
+ if(j===g.b){ln.classList.add('err');fb.className='fb on ok';fb.innerHTML='<strong>Found it.</strong> '+esc(g.x)+'<br>Fix: <code>'+esc(g.f)+'</code>'}
+ else{ln.classList.add('hl');fb.className='fb on warn';fb.innerHTML='<strong>That line is fine.</strong> Look again.'}
+}
+$('#bugList').onclick=e=>{const ln=e.target.closest('.ln');if(ln)pickBug(ln)};
+$('#bugList').onkeydown=e=>{const ln=e.target.closest('.ln');if(ln&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickBug(ln)}};
+
+/* ---------- quiz ---------- */
+const Q=[
+ ['What kind of class is FileDialog?',['An abstract base class','A static class','A sealed class you create with new','An interface'],0,'FileDialog is abstract. You create OpenFileDialog or SaveFileDialog, which inherit from it.'],
+ ['Which FilterIndex selects the first filter pair?',['0','1','-1','Any negative number'],1,'FilterIndex is 1-based. The slides use 0, which Windows treats like 1, but 1 is correct.'],
+ ['What does File.ReadAllLines return?',['string','string[]','byte[]','List<string>'],1,'One string per line, with the line breaks removed.'],
+ ['What happens with Filter = "Text|*.txt|All"?',['Shows two types','Shows only Text','Throws ArgumentException','Shows all files'],2,'"All" has no pattern, so the label/pattern pairs are incomplete.'],
+ ['File.WriteAllText is given a path that already exists. What happens?',['It appends','It throws IOException','It overwrites the file','It asks the user'],2,'WriteAllText creates the file or overwrites it. AppendAllText adds to the end.'],
+ ['The user clicks Cancel. What does ShowDialog() return?',['DialogResult.OK','DialogResult.Cancel','null','An empty string'],1,'That is why the file code sits inside if (... == DialogResult.OK).'],
+ ['Which property holds every file the user selected?',['FileName','FileNames','Files','SelectedFiles'],1,'FileNames is a string array. Set Multiselect = true on OpenFileDialog to pick several.'],
+ ['How do you put several extensions in one filter choice?',['Separate with |','Separate with ,','Separate with ;','Use two Filter properties'],2,'"Images|*.jpg;*.png" offers one choice that matches both.'],
+ ['What does the @ do in @"C:\\new"?',['Makes the string constant','Makes it a verbatim string, so \\ is not an escape','Converts it to a path object','Nothing'],1,'Without @, \\n becomes a newline character.'],
+ ['A loop does richTextBox1.Text = lines[i]. What appears?',['All lines','The first line','The last line','Nothing'],2,'= replaces the text each time. Use += to append.'],
+ ['In foreach (byte b in buf) Text += (char)b; what does (char)b do?',['Converts a byte to a character','Converts a byte to a string of digits','Encodes as UTF-8','Reads the next byte'],0,'An explicit cast. It works for ASCII but scrambles multi-byte characters.'],
+ ['AddExtension = true with DefaultExt = ".txt". The user types notes. What is FileName?',['notes','notes.txt','.txt','notes.txt.txt'],1,'The default extension is added when the user leaves it out.'],
+ ['What does CheckPathExists = true do?',['Creates missing folders','Warns if the typed folder path does not exist','Checks the file is not read-only','Checks the disk has space'],1,'CheckFileExists does the same for file names.'],
+ ['Which namespace holds the File class?',['System.Windows.Forms','System.IO','System.Text','System.Files'],1,'Add using System.IO; or write System.IO.File in full.'],
+ ['Which method adds text to the end of a file without erasing it?',['WriteAllText','ReadAllText','AppendAllText','WriteAllLines'],2,'AppendAllText creates the file if needed and adds to the end.'],
+ ['ShowDialog() is modal. What does that mean?',['It runs in the background','Your code waits until the dialog closes','It can only be opened once','It closes automatically'],1,'The next line only runs after the user clicks Open, Save or Cancel.']
+];
+let qi=0,qs=0,ans=false;
+function qDraw(){
+ $('#qBar').style.width=(qi/Q.length*100)+'%';
+ if(qi>=Q.length){$('#qBox').innerHTML='<div class="score">'+qs+' / '+Q.length+'</div><p style="margin-top:10px">'+(qs>=14?'Excellent. You are ready for the lab.':qs>=10?'Good. Review the questions you missed in the study guide.':'Keep going: reread sections 3 to 9 of the study guide and try again.')+'</p><button class="pri" id="qAgain">Try again</button>';$('#qAgain').onclick=()=>{qi=0;qs=0;qDraw()};return}
+ const q=Q[qi];ans=false;
+ $('#qBox').innerHTML='<p class="note">Question '+(qi+1)+' of '+Q.length+' · Score '+qs+'</p><h3 style="font-size:20px">'+esc(q[0])+'</h3><div class="opts">'+q[1].map((o,i)=>'<button data-i="'+i+'"><b>'+'ABCD'[i]+'</b> '+esc(o)+'</button>').join('')+'</div><div class="fb" id="qFb"></div><div class="row" style="justify-content:flex-end"><button class="pri" id="qNext" disabled>Next</button></div>';
+ $('#qBox .opts').onclick=e=>{const b=e.target.closest('button');if(!b||ans)return;ans=true;const i=+b.dataset.i,ok=i===q[2];if(ok)qs++;
+  $$('#qBox .opts button').forEach((x,j)=>{if(j===q[2])x.classList.add('right');else if(j===i)x.classList.add('wrong')});
+  const fb=$('#qFb');fb.className='fb on '+(ok?'ok':'bad');fb.innerHTML='<strong>'+(ok?'Correct.':'Not quite.')+'</strong> '+esc(q[3]);
+  $('#qNext').disabled=false;$('#qNext').focus()};
+ $('#qNext').onclick=()=>{qi++;qDraw()};
+}
+qDraw();
+
+/* ---------- flashcards ---------- */
+const FC=[
+ ['OpenFileDialog vs SaveFileDialog','Open: pick an existing file to read. Save: choose a name and place to write.'],
+ ['Filter format','label|pattern pairs, e.g. "txt files (*.txt)|*.txt|All files (*.*)|*.*"'],
+ ['FilterIndex','Which filter is selected first. 1-based: 1 = first pair.'],
+ ['InitialDirectory','The folder the dialog opens in. Use a verbatim string: @"C:\\asp c#"'],
+ ['FileName vs FileNames','FileName: one path (string). FileNames: all selected paths (string[]).'],
+ ['CheckFileExists','Warns if the user types a file name that does not exist.'],
+ ['ShowDialog()','Opens the dialog modally and returns DialogResult.OK or DialogResult.Cancel.'],
+ ['File.ReadAllText(path)','Opens, reads the whole file into one string, closes.'],
+ ['File.ReadAllLines(path)','Opens, reads each line into a string[] element, closes.'],
+ ['File.ReadAllBytes(path)','Opens, reads raw bytes into a byte[], closes.'],
+ ['File.WriteAllText(path, text)','Creates the file, or overwrites it if it exists, then closes.'],
+ ['AddExtension + DefaultExt','Adds ".txt" when the user types a name without an extension.'],
+ ['= vs += on Text','= replaces the text. += appends to it.'],
+ ['Why static?','File methods are called on the class: File.ReadAllText(...), no new needed.']
+];
+$('#deck').innerHTML=FC.map((c,i)=>'<div class="fc" data-i="'+i+'"><div class="in" role="button" tabindex="0" aria-label="Flip card"><div class="face"><span class="note">Card '+(i+1)+' of '+FC.length+'</span><div class="q">'+esc(c[0])+'</div><span class="note">Tap to flip</span></div><div class="face back"><span class="note">Answer</span><div class="a">'+esc(c[1])+'</div></div></div></div>').join('');
+let fcI=0;
+const fcGo=d=>{fcI=Math.max(0,Math.min(FC.length-1,fcI+d));$('#deck').children[fcI].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});$('#fcPos').textContent=(fcI+1)+' / '+FC.length};
+$('#deck').onclick=e=>{const c=e.target.closest('.fc');if(c)c.classList.toggle('flip')};
+$('#deck').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.closest('.fc')?.classList.toggle('flip')}};
+$('#deck').onscroll=()=>{const d=$('#deck');fcI=Math.round(d.scrollLeft/(d.clientWidth+16));$('#fcPos').textContent=(fcI+1)+' / '+FC.length};
+$('#fcPrev').onclick=()=>fcGo(-1);$('#fcNext').onclick=()=>fcGo(1);
+$('#fcPos').textContent='1 / '+FC.length;
+
+/* ---------- tabs ---------- */
+const IDS=['simulator','filters','methods','bugs','quiz','cards'];
+function route(){
+ const h=location.hash.slice(1),id=IDS.includes(h)?h:'simulator';
+ IDS.forEach(x=>$('#'+x).classList.toggle('on',x===id));
+ $$('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ try{localStorage.setItem('w9tab','#'+id)}catch(e){}
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if($('#cards').classList.contains('on')&&!FD){if(e.key==='ArrowRight')fcGo(1);if(e.key==='ArrowLeft')fcGo(-1)}});
+route();syncUI();
+}
+</script>
+</body>
+</html>
